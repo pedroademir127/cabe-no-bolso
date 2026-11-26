@@ -1,0 +1,129 @@
+digraph UML {
+  graph [rankdir=TB, fontname="Helvetica", nodesep=0.5, ranksep=0.7, splines=ortho];
+  node  [shape=plain, fontname="Helvetica", fontsize=10];
+  edge  [fontname="Helvetica", fontsize=9];
+
+  subgraph cluster_model {
+    label="pacote model"; style=dashed; fontsize=11;
+
+    Planejamento [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#DCE6F0"><B>Planejamento</B></TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">- nome: String<BR/>- participantes: Map&lt;Integer, Participante&gt;<BR/>- despesas: List&lt;Despesa&gt;<BR/>- proximoIdDespesa: int</TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ adicionarParticipante(codigo, nome, orcamento)<BR/>+ alterarParticipante(codigo, nome, orcamento)<BR/>+ removerParticipante(codigo)<BR/>+ buscarParticipante(codigo): Participante<BR/>+ getParticipantes(): List&lt;Participante&gt;<BR/>+ adicionarDespesa(descricao, valor, tipo, codigos): Despesa<BR/>+ editarDespesa(id, descricao, valor, tipo, codigos): Despesa<BR/>+ removerDespesa(id)<BR/>+ getDespesas(): List&lt;Despesa&gt;<BR/>+ getCustoTotal(): long<BR/>+ totalDe(p: Participante): long<BR/>+ excessoDe(p: Participante): long<BR/>+ estaDentroDoOrcamento(p: Participante): boolean<BR/>- criarDespesa(...): Despesa</TD></TR>
+</TABLE>>];
+
+    Participante [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#DCE6F0"><B>Participante</B></TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">- codigo: int<BR/>- nome: String<BR/>- orcamento: long</TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ getCodigo(): int<BR/>+ getNome(): String<BR/>+ getOrcamento(): long<BR/>~ setNome(nome: String)<BR/>~ setOrcamento(valor: long)</TD></TR>
+</TABLE>>];
+
+    Despesa [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#DCE6F0"><I><B>Despesa</B></I><BR/>{abstract}</TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">- id: int<BR/>- descricao: String<BR/>- valorInformado: long<BR/>- participantes: List&lt;Participante&gt;</TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT"><I>+ valorDe(p: Participante): long</I><BR/><I>+ getCustoTotal(): long</I><BR/><I>+ getTipo(): String</I><BR/>+ envolve(p: Participante): boolean<BR/>+ getParticipantes(): List&lt;Participante&gt;<BR/># posicaoDe(p: Participante): int<BR/># quantidadeParticipantes(): int</TD></TR>
+</TABLE>>];
+
+    DespesaFixa [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#DCE6F0"><B>DespesaFixa</B></TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ valorDe(p: Participante): long<BR/>+ getCustoTotal(): long<BR/>+ getTipo(): String</TD></TR>
+</TABLE>>];
+
+    DespesaPorPessoa [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#DCE6F0"><B>DespesaPorPessoa</B></TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ valorDe(p: Participante): long<BR/>+ getCustoTotal(): long<BR/>+ getTipo(): String</TD></TR>
+</TABLE>>];
+
+    Dinheiro [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#EEEEEE"><B>Dinheiro</B></TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ <U>paraCentavos(texto: String): long</U><BR/>+ <U>formatar(centavos: long): String</U></TD></TR>
+</TABLE>>];
+
+    RegraNegocioException [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#F6E0E0"><B>RegraNegocioException</B></TD></TR>
+<TR><TD ALIGN="LEFT">extends Exception</TD></TR>
+</TABLE>>];
+  }
+
+  subgraph cluster_persist {
+    label="pacote persistencia"; style=dashed; fontsize=11;
+
+    Persistencia [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#E4F0DC">«interface»<BR/><B>Persistencia</B></TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ salvar(p: Planejamento, caminho: String)<BR/>+ carregar(caminho: String): Planejamento</TD></TR>
+</TABLE>>];
+
+    PersistenciaArquivo [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#E4F0DC"><B>PersistenciaArquivo</B></TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ salvar(p: Planejamento, caminho: String)<BR/>+ carregar(caminho: String): Planejamento<BR/>- fechar(fluxo)</TD></TR>
+</TABLE>>];
+
+    PersistenciaException [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#F6E0E0"><B>PersistenciaException</B></TD></TR>
+<TR><TD ALIGN="LEFT">extends Exception</TD></TR>
+</TABLE>>];
+  }
+
+  subgraph cluster_controller {
+    label="pacote controller"; style=dashed; fontsize=11;
+    PlanejamentoController [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#F0E8DC"><B>PlanejamentoController</B></TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">- planejamento: Planejamento<BR/>- persistencia: Persistencia<BR/>- tela: TelaPlanejamento</TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ adicionarParticipante(codigo, nome, orcamento: String): boolean<BR/>+ alterarParticipante(...): boolean<BR/>+ excluirParticipante(codigo: String): boolean<BR/>+ adicionarDespesa(descricao, valor, tipo, codigos): boolean<BR/>+ editarDespesa(id, ...): boolean<BR/>+ excluirDespesa(id: int): boolean<BR/>+ novoPlanejamento(nome: String)<BR/>+ salvar(caminho: String): boolean<BR/>+ carregar(caminho: String): boolean</TD></TR>
+</TABLE>>];
+  }
+
+  subgraph cluster_view {
+    label="pacote view"; style=dashed; fontsize=11;
+    TelaPlanejamento [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#ECE4F4">«interface»<BR/><B>TelaPlanejamento</B></TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ atualizar()<BR/>+ mostrarErro(mensagem: String)<BR/>+ mostrarMensagem(mensagem: String)</TD></TR>
+</TABLE>>];
+    JanelaPrincipal [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#ECE4F4"><B>JanelaPrincipal</B><BR/>extends JFrame</TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">- cartoes: CardLayout</TD></TR>
+</TABLE>>];
+    PainelParticipantes [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD BGCOLOR="#ECE4F4"><B>PainelParticipantes</B><BR/>extends JPanel</TD></TR></TABLE>>];
+    PainelDespesas [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD BGCOLOR="#ECE4F4"><B>PainelDespesas</B><BR/>extends JPanel</TD></TR></TABLE>>];
+    PainelResumo [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD BGCOLOR="#ECE4F4"><B>PainelResumo</B><BR/>extends JPanel</TD></TR></TABLE>>];
+  }
+
+  // Herança (seta vazada)
+  DespesaFixa -> Despesa [arrowhead=onormal];
+  DespesaPorPessoa -> Despesa [arrowhead=onormal];
+
+  // Realização de interface (tracejada, seta vazada)
+  PersistenciaArquivo -> Persistencia [arrowhead=onormal, style=dashed];
+  JanelaPrincipal -> TelaPlanejamento [arrowhead=onormal, style=dashed];
+
+  // Associações com multiplicidade
+  Planejamento -> Participante [arrowhead=none, dir=back, arrowtail=diamond, taillabel="1", headlabel="0..*", label=" participantes"];
+  Planejamento -> Despesa [dir=back, arrowtail=diamond, taillabel="1", headlabel="0..*", label=" despesas", arrowhead=none];
+  Despesa -> Participante [arrowhead=vee, taillabel="0..*", headlabel="1..*", label=" envolvidos"];
+
+  PlanejamentoController -> Planejamento [arrowhead=vee, taillabel="1", headlabel="1"];
+  PlanejamentoController -> Persistencia [arrowhead=vee, taillabel="1", headlabel="1"];
+  PlanejamentoController -> TelaPlanejamento [arrowhead=vee, taillabel="1", headlabel="1"];
+  JanelaPrincipal -> PainelParticipantes [dir=back, arrowtail=diamond, arrowhead=none];
+  JanelaPrincipal -> PainelDespesas [dir=back, arrowtail=diamond, arrowhead=none];
+  JanelaPrincipal -> PainelResumo [dir=back, arrowtail=diamond, arrowhead=none];
+  JanelaPrincipal -> PlanejamentoController [arrowhead=vee, style=dashed, label=" usa"];
+
+  // Dependências
+  PersistenciaArquivo -> PersistenciaException [style=dashed, arrowhead=vee, label=" lança"];
+  Planejamento -> RegraNegocioException [style=dashed, arrowhead=vee, label=" lança"];
+  PlanejamentoController -> Dinheiro [style=dashed, arrowhead=vee, label=" usa"];
+}
