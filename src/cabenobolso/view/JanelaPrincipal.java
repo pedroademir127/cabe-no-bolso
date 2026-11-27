@@ -33,6 +33,7 @@ public class JanelaPrincipal extends JFrame implements TelaPlanejamento {
     private PainelParticipantes painelParticipantes;
     private PainelDespesas painelDespesas;
     private PainelResumo painelResumo;
+    private PainelSimulador painelSimulador;
     private JLabel rotuloStatus;
 
     public JanelaPrincipal(PlanejamentoController controller) {
@@ -46,12 +47,14 @@ public class JanelaPrincipal extends JFrame implements TelaPlanejamento {
         JButton botaoParticipantes = new JButton("Participantes");
         JButton botaoDespesas = new JButton("Despesas");
         JButton botaoResumo = new JButton("Resumo");
+        JButton botaoSimulador = new JButton("Simulador");
         JButton botaoNovo = new JButton("Novo planejamento");
         JButton botaoSalvar = new JButton("Salvar");
         JButton botaoCarregar = new JButton("Carregar");
         barra.add(botaoParticipantes);
         barra.add(botaoDespesas);
         barra.add(botaoResumo);
+        barra.add(botaoSimulador);
         barra.add(new JLabel("     |     "));
         barra.add(botaoNovo);
         barra.add(botaoSalvar);
@@ -64,9 +67,11 @@ public class JanelaPrincipal extends JFrame implements TelaPlanejamento {
         painelParticipantes = new PainelParticipantes(controller);
         painelDespesas = new PainelDespesas(controller);
         painelResumo = new PainelResumo(controller);
+        painelSimulador = new PainelSimulador(controller);
         areaCentral.add(painelParticipantes, "participantes");
         areaCentral.add(painelDespesas, "despesas");
         areaCentral.add(painelResumo, "resumo");
+        areaCentral.add(painelSimulador, "simulador");
         add(areaCentral, BorderLayout.CENTER);
 
         rotuloStatus = new JLabel(" ");
@@ -86,6 +91,11 @@ public class JanelaPrincipal extends JFrame implements TelaPlanejamento {
         botaoResumo.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 cartoes.show(areaCentral, "resumo");
+            }
+        });
+        botaoSimulador.addActionListener(new ActionListener() {
+            public void actionPerformed(ActionEvent e) {
+                cartoes.show(areaCentral, "simulador");
             }
         });
 
@@ -129,6 +139,7 @@ public class JanelaPrincipal extends JFrame implements TelaPlanejamento {
         painelParticipantes.atualizar();
         painelDespesas.atualizar();
         painelResumo.atualizar();
+        painelSimulador.atualizar();
         rotuloStatus.setText("Planejamento: " + controller.getPlanejamento().getNome());
     }
 

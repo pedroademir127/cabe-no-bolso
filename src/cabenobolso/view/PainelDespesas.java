@@ -39,6 +39,8 @@ public class PainelDespesas extends JPanel {
     private JTextField campoDescricao;
     private JTextField campoValor;
     private JComboBox<String> comboTipo;
+    private JComboBox<String> comboClassificacao;
+    private JTextField campoPrioridade;
     private JPanel painelMarcacao;
     private List<JCheckBox> caixas;
     private List<Participante> participantesDasCaixas;
@@ -56,11 +58,13 @@ public class PainelDespesas extends JPanel {
         setLayout(new BorderLayout(10, 10));
 
         // Formulário
-        JPanel formulario = new JPanel(new GridLayout(4, 2, 5, 5));
+        JPanel formulario = new JPanel(new GridLayout(6, 2, 5, 5));
         campoDescricao = new JTextField();
         campoValor = new JTextField();
         comboTipo = new JComboBox<String>(new String[] { Planejamento.TIPO_FIXA, Planejamento.TIPO_POR_PESSOA });
         painelMarcacao = new JPanel(new GridLayout(0, 3));
+        comboClassificacao = new JComboBox<String>(new String[] { "Essencial", "Opcional" });
+        campoPrioridade = new JTextField();
         formulario.add(new JLabel("Descrição:"));
         formulario.add(campoDescricao);
         formulario.add(new JLabel("Valor informado (R$):"));
@@ -69,6 +73,10 @@ public class PainelDespesas extends JPanel {
         formulario.add(comboTipo);
         formulario.add(new JLabel("Participantes envolvidos:"));
         formulario.add(painelMarcacao);
+        formulario.add(new JLabel("Classificação para o simulador:"));
+        formulario.add(comboClassificacao);
+        formulario.add(new JLabel("Prioridade (só para opcional, inteiro maior que zero):"));
+        formulario.add(campoPrioridade);
 
         // Botões
         JPanel botoes = new JPanel(new FlowLayout(FlowLayout.LEFT));
@@ -98,7 +106,8 @@ public class PainelDespesas extends JPanel {
         botaoAdicionar.addActionListener(new ActionListener() {
             public void actionPerformed(ActionEvent e) {
                 if (PainelDespesas.this.controller.adicionarDespesa(campoDescricao.getText(), campoValor.getText(),
-                        (String) comboTipo.getSelectedItem(), codigosMarcados())) {
+                        (String) comboTipo.getSelectedItem(), codigosMarcados(), opcionalSelecionado(),
+                        campoPrioridade.getText())) {
                     limparCampos();
                 }
             }
@@ -122,7 +131,8 @@ public class PainelDespesas extends JPanel {
                     return;
                 }
                 if (PainelDespesas.this.controller.editarDespesa(idEmEdicao, campoDescricao.getText(),
-                        campoValor.getText(), (String) comboTipo.getSelectedItem(), codigosMarcados())) {
+                        campoValor.getText(), (String) comboTipo.getSelectedItem(), codigosMarcados(),
+                        opcionalSelecionado(), campoPrioridade.getText())) {
                     limparCampos();
                 }
             }
@@ -179,7 +189,8 @@ public class PainelDespesas extends JPanel {
                 }
                 nomes = nomes + p.getNome();
             }
-            linhas[i] = d.getDescricao() + "  |  " + d.getTipo() + "  |  Valor informado: "
+            linhas[i] = d.getDescricao() + "  |  " + d.getTipo() + "  |  " + d.getClassificacao()
+                    + "  |  Valor informado: "
                     + Dinheiro.formatar(d.getValorInformado()) + "  |  Custo total: "
                     + Dinheiro.formatar(d.getCustoTotal()) + "  |  Participantes: " + nomes;
         }
@@ -197,6 +208,10 @@ public class PainelDespesas extends JPanel {
         return codigos;
     }
 
+    private boolean opcionalSelecionado() {
+        return "Opcional".equals(comboClassificacao.getSelectedItem());
+    }
+
     private void carregarNoFormulario(Despesa despesa) {
         idEmEdicao = despesa.getId();
         campoDescricao.setText(despesa.getDescricao());
@@ -204,6 +219,13 @@ public class PainelDespesas extends JPanel {
         comboTipo.setSelectedItem(despesa.getTipo());
         for (int i = 0; i < caixas.size(); i++) {
             caixas.get(i).setSelected(despesa.envolve(participantesDasCaixas.get(i)));
+        }
+        if (despesa.isOpcional()) {
+            comboClassificacao.setSelectedItem("Opcional");
+            campoPrioridade.setText("" + despesa.getPrioridade());
+        } else {
+            comboClassificacao.setSelectedItem("Essencial");
+            campoPrioridade.setText("");
         }
         rotuloEdicao.setText("Editando: " + despesa.getDescricao());
     }
@@ -223,6 +245,8 @@ public class PainelDespesas extends JPanel {
         campoDescricao.setText("");
         campoValor.setText("");
         comboTipo.setSelectedIndex(0);
+        comboClassificacao.setSelectedIndex(0);
+        campoPrioridade.setText("");
         for (JCheckBox caixa : caixas) {
             caixa.setSelected(false);
         }

@@ -95,19 +95,32 @@ public class Planejamento implements Serializable {
     // Despesas
     // ------------------------------------------------------------------
 
+    /** Adiciona uma despesa essencial. */
     public Despesa adicionarDespesa(String descricao, long valor, String tipo, Set<Integer> codigos)
             throws RegraNegocioException {
-        Despesa nova = criarDespesa(proximoIdDespesa, descricao, valor, tipo, codigos);
+        return adicionarDespesa(descricao, valor, tipo, codigos, false, 0);
+    }
+
+    /** Adiciona uma despesa informando se ela é opcional e a sua prioridade (usadas pelo simulador). */
+    public Despesa adicionarDespesa(String descricao, long valor, String tipo, Set<Integer> codigos,
+            boolean opcional, int prioridade) throws RegraNegocioException {
+        Despesa nova = criarDespesa(proximoIdDespesa, descricao, valor, tipo, codigos, opcional, prioridade);
         despesas.add(nova);
         proximoIdDespesa++;
         return nova;
     }
 
-    /** Edita uma despesa. O tipo também pode mudar, por isso o objeto é substituído na mesma posição. */
+    /** Edita uma despesa mantendo-a essencial. */
     public Despesa editarDespesa(int id, String descricao, long valor, String tipo, Set<Integer> codigos)
             throws RegraNegocioException {
+        return editarDespesa(id, descricao, valor, tipo, codigos, false, 0);
+    }
+
+    /** Edita uma despesa. O tipo também pode mudar, por isso o objeto é substituído na mesma posição. */
+    public Despesa editarDespesa(int id, String descricao, long valor, String tipo, Set<Integer> codigos,
+            boolean opcional, int prioridade) throws RegraNegocioException {
         int posicao = posicaoDaDespesa(id);
-        Despesa editada = criarDespesa(id, descricao, valor, tipo, codigos);
+        Despesa editada = criarDespesa(id, descricao, valor, tipo, codigos, opcional, prioridade);
         despesas.set(posicao, editada);
         return editada;
     }
@@ -171,8 +184,8 @@ public class Planejamento implements Serializable {
     // Validações (métodos privados: só o próprio Planejamento usa)
     // ------------------------------------------------------------------
 
-    private Despesa criarDespesa(int id, String descricao, long valor, String tipo, Set<Integer> codigos)
-            throws RegraNegocioException {
+    private Despesa criarDespesa(int id, String descricao, long valor, String tipo, Set<Integer> codigos,
+            boolean opcional, int prioridade) throws RegraNegocioException {
         if (descricao == null || descricao.trim().length() == 0) {
             throw new RegraNegocioException("Informe a descrição da despesa.");
         }
@@ -181,6 +194,9 @@ public class Planejamento implements Serializable {
         }
         if (codigos == null || codigos.isEmpty()) {
             throw new RegraNegocioException("Selecione pelo menos um participante para a despesa.");
+        }
+        if (opcional && prioridade <= 0) {
+            throw new RegraNegocioException("A prioridade de uma despesa opcional deve ser um inteiro maior que zero.");
         }
 
         // Monta a lista de participantes em ordem crescente de código.
@@ -195,9 +211,9 @@ public class Planejamento implements Serializable {
         }
 
         if (TIPO_FIXA.equals(tipo)) {
-            return new DespesaFixa(id, descricao.trim(), valor, envolvidos);
+            return new DespesaFixa(id, descricao.trim(), valor, envolvidos, opcional, prioridade);
         } else if (TIPO_POR_PESSOA.equals(tipo)) {
-            return new DespesaPorPessoa(id, descricao.trim(), valor, envolvidos);
+            return new DespesaPorPessoa(id, descricao.trim(), valor, envolvidos, opcional, prioridade);
         } else {
             throw new RegraNegocioException("Tipo de despesa inválido: " + tipo + ".");
         }

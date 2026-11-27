@@ -23,8 +23,8 @@ digraph UML {
     Despesa [label=<
 <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
 <TR><TD BGCOLOR="#DCE6F0"><I><B>Despesa</B></I><BR/>{abstract}</TD></TR>
-<TR><TD ALIGN="LEFT" BALIGN="LEFT">- id: int<BR/>- descricao: String<BR/>- valorInformado: long<BR/>- participantes: List&lt;Participante&gt;</TD></TR>
-<TR><TD ALIGN="LEFT" BALIGN="LEFT"><I>+ valorDe(p: Participante): long</I><BR/><I>+ getCustoTotal(): long</I><BR/><I>+ getTipo(): String</I><BR/>+ envolve(p: Participante): boolean<BR/>+ getParticipantes(): List&lt;Participante&gt;<BR/># posicaoDe(p: Participante): int<BR/># quantidadeParticipantes(): int</TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">- id: int<BR/>- descricao: String<BR/>- valorInformado: long<BR/>- participantes: List&lt;Participante&gt;<BR/>- opcional: boolean<BR/>- prioridade: int</TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT"><I>+ valorDe(p: Participante): long</I><BR/><I>+ getCustoTotal(): long</I><BR/><I>+ getTipo(): String</I><BR/>+ envolve(p: Participante): boolean<BR/>+ isOpcional(): boolean<BR/>+ getPrioridade(): int<BR/>+ getParticipantes(): List&lt;Participante&gt;<BR/># posicaoDe(p: Participante): int<BR/># quantidadeParticipantes(): int</TD></TR>
 </TABLE>>];
 
     DespesaFixa [label=<
@@ -43,6 +43,20 @@ digraph UML {
 <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
 <TR><TD BGCOLOR="#EEEEEE"><B>Dinheiro</B></TD></TR>
 <TR><TD ALIGN="LEFT" BALIGN="LEFT">+ <U>paraCentavos(texto: String): long</U><BR/>+ <U>formatar(centavos: long): String</U></TD></TR>
+</TABLE>>];
+
+    Simulador [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#FFF2CC"><B>Simulador</B> (objetivo extra)</TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ <U>MAXIMO_OPCIONAIS: int = 10</U></TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ simular(p: Planejamento): ResultadoSimulacao<BR/>- estaNaCombinacao(combinacao, posicao): boolean</TD></TR>
+</TABLE>>];
+
+    ResultadoSimulacao [label=<
+<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
+<TR><TD BGCOLOR="#FFF2CC"><B>ResultadoSimulacao</B></TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">- temSolucao: boolean<BR/>- mantidas: List&lt;Despesa&gt;<BR/>- retiradas: List&lt;Despesa&gt;<BR/>- totais: Map&lt;Integer, Long&gt;<BR/>- excessos: Map&lt;Integer, Long&gt;<BR/>- somaPrioridades: int<BR/>- custoTotal: long</TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ temSolucao(): boolean<BR/>+ totalDe(p: Participante): long<BR/>+ excessoDe(p: Participante): long</TD></TR>
 </TABLE>>];
 
     RegraNegocioException [label=<
@@ -79,8 +93,8 @@ digraph UML {
     PlanejamentoController [label=<
 <TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="3" BGCOLOR="#FFFFFF">
 <TR><TD BGCOLOR="#F0E8DC"><B>PlanejamentoController</B></TD></TR>
-<TR><TD ALIGN="LEFT" BALIGN="LEFT">- planejamento: Planejamento<BR/>- persistencia: Persistencia<BR/>- tela: TelaPlanejamento</TD></TR>
-<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ adicionarParticipante(codigo, nome, orcamento: String): boolean<BR/>+ alterarParticipante(...): boolean<BR/>+ excluirParticipante(codigo: String): boolean<BR/>+ adicionarDespesa(descricao, valor, tipo, codigos): boolean<BR/>+ editarDespesa(id, ...): boolean<BR/>+ excluirDespesa(id: int): boolean<BR/>+ novoPlanejamento(nome: String)<BR/>+ salvar(caminho: String): boolean<BR/>+ carregar(caminho: String): boolean</TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">- planejamento: Planejamento<BR/>- persistencia: Persistencia<BR/>- tela: TelaPlanejamento<BR/>- simulador: Simulador</TD></TR>
+<TR><TD ALIGN="LEFT" BALIGN="LEFT">+ adicionarParticipante(codigo, nome, orcamento: String): boolean<BR/>+ alterarParticipante(...): boolean<BR/>+ excluirParticipante(codigo: String): boolean<BR/>+ adicionarDespesa(descricao, valor, tipo, codigos): boolean<BR/>+ editarDespesa(id, ...): boolean<BR/>+ excluirDespesa(id: int): boolean<BR/>+ simular(): ResultadoSimulacao<BR/>+ novoPlanejamento(nome: String)<BR/>+ salvar(caminho: String): boolean<BR/>+ carregar(caminho: String): boolean</TD></TR>
 </TABLE>>];
   }
 
@@ -98,6 +112,7 @@ digraph UML {
 </TABLE>>];
     PainelParticipantes [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD BGCOLOR="#ECE4F4"><B>PainelParticipantes</B><BR/>extends JPanel</TD></TR></TABLE>>];
     PainelDespesas [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD BGCOLOR="#ECE4F4"><B>PainelDespesas</B><BR/>extends JPanel</TD></TR></TABLE>>];
+    PainelSimulador [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD BGCOLOR="#ECE4F4"><B>PainelSimulador</B><BR/>extends JPanel</TD></TR></TABLE>>];
     PainelResumo [label=<<TABLE BORDER="1" CELLBORDER="0" CELLPADDING="3" BGCOLOR="#FFFFFF"><TR><TD BGCOLOR="#ECE4F4"><B>PainelResumo</B><BR/>extends JPanel</TD></TR></TABLE>>];
   }
 
@@ -120,6 +135,11 @@ digraph UML {
   JanelaPrincipal -> PainelParticipantes [dir=back, arrowtail=diamond, arrowhead=none];
   JanelaPrincipal -> PainelDespesas [dir=back, arrowtail=diamond, arrowhead=none];
   JanelaPrincipal -> PainelResumo [dir=back, arrowtail=diamond, arrowhead=none];
+  JanelaPrincipal -> PainelSimulador [dir=back, arrowtail=diamond, arrowhead=none];
+  PlanejamentoController -> Simulador [arrowhead=vee, taillabel="1", headlabel="1"];
+  Simulador -> ResultadoSimulacao [style=dashed, arrowhead=vee, label=" cria"];
+  Simulador -> Planejamento [style=dashed, arrowhead=vee, label=" lê (não altera)"];
+  ResultadoSimulacao -> Despesa [arrowhead=vee, headlabel="0..*"];
   JanelaPrincipal -> PlanejamentoController [arrowhead=vee, style=dashed, label=" usa"];
 
   // Dependências

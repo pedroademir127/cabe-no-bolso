@@ -14,6 +14,11 @@ public class DespesaPorPessoa extends Despesa {
         super(id, descricao, valorUnitario, participantes);
     }
 
+    public DespesaPorPessoa(int id, String descricao, long valorUnitario, List<Participante> participantes,
+            boolean opcional, int prioridade) {
+        super(id, descricao, valorUnitario, participantes, opcional, prioridade);
+    }
+
     @Override
     public long valorDe(Participante participante) {
         if (envolve(participante)) {

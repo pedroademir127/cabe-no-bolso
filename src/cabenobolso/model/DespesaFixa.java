@@ -19,6 +19,11 @@ public class DespesaFixa extends Despesa {
         super(id, descricao, valor, participantes);
     }
 
+    public DespesaFixa(int id, String descricao, long valor, List<Participante> participantes,
+            boolean opcional, int prioridade) {
+        super(id, descricao, valor, participantes, opcional, prioridade);
+    }
+
     @Override
     public long valorDe(Participante participante) {
         int posicao = posicaoDe(participante);

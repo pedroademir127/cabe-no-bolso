@@ -12,6 +12,8 @@ import cabenobolso.model.Dinheiro;
 import cabenobolso.model.Participante;
 import cabenobolso.model.Planejamento;
 import cabenobolso.model.RegraNegocioException;
+import cabenobolso.model.ResultadoSimulacao;
+import cabenobolso.model.Simulador;
 import cabenobolso.persistencia.Persistencia;
 import cabenobolso.persistencia.PersistenciaArquivo;
 import cabenobolso.persistencia.PersistenciaException;
@@ -39,6 +41,9 @@ public class TestesPlanejamento {
         testeExclusaoDeParticipanteVinculado();
         testeSalvarEReiniciar();
         testeProblemaNoArquivo();
+        testeSimuladorCasoReferencia();
+        testeSimuladorSemSolucao();
+        testeSimuladorValidacoes();
         gerarArquivoDeExemplo();
 
         System.out.println();
@@ -295,14 +300,115 @@ public class TestesPlanejamento {
         verificar("Novo planejamento vazio: custo zero", 0, c.getPlanejamento().getCustoTotal());
     }
 
+    // ------------------------------------------------------------------
+    // Objetivo extra: simulador de alternativas
+    // ------------------------------------------------------------------
+
+    /** Caso da seção 7: transporte e almoço essenciais; atividade prioridade 3; sobremesa prioridade 1. */
+    static Planejamento criarCasoSimulador() throws RegraNegocioException {
+        Planejamento p = new Planejamento("Passeio da turma (simulador)");
+        p.adicionarParticipante(1, "Ana", 7000);
+        p.adicionarParticipante(2, "Bruno", 6000);
+        p.adicionarParticipante(3, "Carla", 7000);
+        p.adicionarDespesa("Transporte", 9000, Planejamento.TIPO_FIXA, codigos(1, 2, 3), false, 0);
+        p.adicionarDespesa("Almoço", 2000, Planejamento.TIPO_POR_PESSOA, codigos(1, 2, 3), false, 0);
+        p.adicionarDespesa("Atividade recreativa", 3000, Planejamento.TIPO_FIXA, codigos(1, 3), true, 3);
+        p.adicionarDespesa("Sobremesa", 1000, Planejamento.TIPO_POR_PESSOA, codigos(1, 2, 3), true, 1);
+        return p;
+    }
+
+    static void testeSimuladorCasoReferencia() throws RegraNegocioException {
+        titulo("Simulador: caso de referência");
+        Planejamento p = criarCasoSimulador();
+        long custoAntes = p.getCustoTotal();
+        ResultadoSimulacao r = new Simulador().simular(p);
+
+        verificar("Existe solução", true, r.temSolucao());
+        verificar("Soma de prioridades = 3", 3, r.getSomaPrioridades());
+        verificar("Retirou só a sobremesa", "Sobremesa", nomes(r.getRetiradas()));
+        verificar("Manteve transporte, almoço e atividade", "Transporte, Almoço, Atividade recreativa",
+                nomes(r.getMantidas()));
+        verificar("Ana R$ 65,00", 6500, r.totalDe(p.buscarParticipante(1)));
+        verificar("Bruno R$ 50,00", 5000, r.totalDe(p.buscarParticipante(2)));
+        verificar("Carla R$ 65,00", 6500, r.totalDe(p.buscarParticipante(3)));
+        verificar("Custo total simulado R$ 180,00", 18000, r.getCustoTotal());
+
+        // O original não muda
+        verificar("Original continua com 4 despesas", 4, p.getDespesas().size());
+        verificar("Original continua com custo R$ 210,00", custoAntes, p.getCustoTotal());
+        verificar("Ana continua com R$ 75,00 no original", 7500, p.totalDe(p.buscarParticipante(1)));
+    }
+
+    static void testeSimuladorSemSolucao() throws RegraNegocioException {
+        titulo("Simulador: sem solução (orçamento de Ana em R$ 40,00)");
+        Planejamento p = criarCasoSimulador();
+        p.alterarParticipante(1, "Ana", 4000);
+        ResultadoSimulacao r = new Simulador().simular(p);
+
+        verificar("Não existe solução", false, r.temSolucao());
+        verificar("Essenciais de Ana custam R$ 50,00", 5000, r.totalDe(p.buscarParticipante(1)));
+        verificar("Ana excede R$ 10,00 só com as essenciais", 1000, r.excessoDe(p.buscarParticipante(1)));
+        verificar("Bruno não excede", 0, r.excessoDe(p.buscarParticipante(2)));
+        verificar("Original preservado (4 despesas)", 4, p.getDespesas().size());
+    }
+
+    static void testeSimuladorValidacoes() throws RegraNegocioException {
+        titulo("Simulador: validações e salvamento");
+        Planejamento p = criarCasoSimulador();
+        try {
+            p.adicionarDespesa("Lanche", 500, Planejamento.TIPO_FIXA, codigos(1), true, 0);
+            falhou("Opcional com prioridade zero deveria ser recusada");
+        } catch (RegraNegocioException e) {
+            ok("Opcional com prioridade zero recusada: " + e.getMessage());
+        }
+
+        Planejamento muitas = criarCasoSimulador();
+        for (int i = 1; i <= 9; i++) {
+            muitas.adicionarDespesa("Extra " + i, 100, Planejamento.TIPO_FIXA, codigos(1), true, 1);
+        }
+        try {
+            new Simulador().simular(muitas); // 11 opcionais
+            falhou("Mais de 10 opcionais deveria ser recusado");
+        } catch (RegraNegocioException e) {
+            ok("Mais de 10 opcionais recusado: " + e.getMessage());
+        }
+
+        // Classificação e prioridade sobrevivem ao salvar e carregar
+        try {
+            File arquivo = File.createTempFile("simulador", ".dat");
+            arquivo.deleteOnExit();
+            new PersistenciaArquivo().salvar(p, arquivo.getPath());
+            Planejamento carregado = new PersistenciaArquivo().carregar(arquivo.getPath());
+            Despesa atividade = carregado.getDespesas().get(2);
+            verificar("Atividade continua opcional após carregar", true, atividade.isOpcional());
+            verificar("Prioridade 3 recuperada", 3, atividade.getPrioridade());
+            verificar("Simulação após carregar dá o mesmo resultado", 18000,
+                    new Simulador().simular(carregado).getCustoTotal());
+        } catch (Exception e) {
+            falhou("Erro ao salvar/carregar: " + e.getMessage());
+        }
+    }
+
+    static String nomes(List<Despesa> despesas) {
+        String texto = "";
+        for (Despesa d : despesas) {
+            if (texto.length() > 0) {
+                texto = texto + ", ";
+            }
+            texto = texto + d.getDescricao();
+        }
+        return texto;
+    }
+
     static void gerarArquivoDeExemplo() throws RegraNegocioException, PersistenciaException {
         File pasta = new File("dados");
         if (!pasta.exists()) {
             pasta.mkdir();
         }
         new PersistenciaArquivo().salvar(criarCasoPrincipal(), "dados/passeio_turma.dat");
+        new PersistenciaArquivo().salvar(criarCasoSimulador(), "dados/passeio_turma_simulador.dat");
         System.out.println();
-        System.out.println("Arquivo de exemplo gerado: dados/passeio_turma.dat");
+        System.out.println("Arquivos de exemplo gerados: dados/passeio_turma.dat e dados/passeio_turma_simulador.dat");
     }
 
     // ------------------------------------------------------------------

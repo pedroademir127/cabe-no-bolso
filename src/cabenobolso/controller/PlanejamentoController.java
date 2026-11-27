@@ -5,6 +5,8 @@ import java.util.Set;
 import cabenobolso.model.Dinheiro;
 import cabenobolso.model.Planejamento;
 import cabenobolso.model.RegraNegocioException;
+import cabenobolso.model.ResultadoSimulacao;
+import cabenobolso.model.Simulador;
 import cabenobolso.persistencia.Persistencia;
 import cabenobolso.persistencia.PersistenciaException;
 import cabenobolso.view.TelaPlanejamento;
@@ -25,10 +27,12 @@ public class PlanejamentoController {
     private Planejamento planejamento;
     private Persistencia persistencia;
     private TelaPlanejamento tela;
+    private Simulador simulador;
 
     public PlanejamentoController(Planejamento planejamento, Persistencia persistencia) {
         this.planejamento = planejamento;
         this.persistencia = persistencia;
+        this.simulador = new Simulador();
     }
 
     public void setTela(TelaPlanejamento tela) {
@@ -102,6 +106,46 @@ public class PlanejamentoController {
         }
     }
 
+    /** Versão usada pela tela: inclui a classificação (essencial/opcional) e a prioridade. */
+    public boolean adicionarDespesa(String descricao, String valor, String tipo, Set<Integer> codigos,
+            boolean opcional, String prioridade) {
+        try {
+            planejamento.adicionarDespesa(descricao, Dinheiro.paraCentavos(valor), tipo, codigos, opcional,
+                    converterPrioridade(opcional, prioridade));
+            tela.atualizar();
+            return true;
+        } catch (RegraNegocioException e) {
+            tela.mostrarErro(e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean editarDespesa(int id, String descricao, String valor, String tipo, Set<Integer> codigos,
+            boolean opcional, String prioridade) {
+        try {
+            planejamento.editarDespesa(id, descricao, Dinheiro.paraCentavos(valor), tipo, codigos, opcional,
+                    converterPrioridade(opcional, prioridade));
+            tela.atualizar();
+            return true;
+        } catch (RegraNegocioException e) {
+            tela.mostrarErro(e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Roda o simulador de alternativas (objetivo extra). Devolve o resultado para a tela
+     * mostrar, ou null se não for possível simular. O planejamento não é alterado.
+     */
+    public ResultadoSimulacao simular() {
+        try {
+            return simulador.simular(planejamento);
+        } catch (RegraNegocioException e) {
+            tela.mostrarErro(e.getMessage());
+            return null;
+        }
+    }
+
     public boolean excluirDespesa(int id) {
         try {
             planejamento.removerDespesa(id);
@@ -171,6 +215,20 @@ public class PlanejamentoController {
             return Integer.parseInt(texto.trim());
         } catch (NumberFormatException e) {
             throw new RegraNegocioException("Código inválido: \"" + texto.trim() + "\". Use um número inteiro.");
+        }
+    }
+
+    private int converterPrioridade(boolean opcional, String texto) throws RegraNegocioException {
+        if (!opcional) {
+            return 0; // essenciais não usam prioridade
+        }
+        if (texto == null || texto.trim().length() == 0) {
+            throw new RegraNegocioException("Informe a prioridade da despesa opcional (inteiro maior que zero).");
+        }
+        try {
+            return Integer.parseInt(texto.trim());
+        } catch (NumberFormatException e) {
+            throw new RegraNegocioException("Prioridade inválida: \"" + texto.trim() + "\". Use um número inteiro.");
         }
     }
 }

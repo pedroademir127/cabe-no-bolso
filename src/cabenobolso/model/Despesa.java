@@ -26,12 +26,32 @@ public abstract class Despesa implements Serializable {
     private long valorInformado; // em centavos
     /** Participantes envolvidos, sem repetição, em ordem crescente de código. */
     private List<Participante> participantes;
+    /**
+     * Usado pelo simulador (objetivo extra). Despesa opcional pode ser retirada
+     * na simulação; essencial nunca é retirada. O padrão (false) é essencial,
+     * o que mantém compatíveis os arquivos salvos antes desse recurso.
+     */
+    private boolean opcional;
+    /** Prioridade da despesa opcional (inteiro positivo). Zero para essenciais. */
+    private int prioridade;
 
+    /** Cria uma despesa essencial. */
     public Despesa(int id, String descricao, long valorInformado, List<Participante> participantes) {
+        this(id, descricao, valorInformado, participantes, false, 0);
+    }
+
+    public Despesa(int id, String descricao, long valorInformado, List<Participante> participantes,
+            boolean opcional, int prioridade) {
         this.id = id;
         this.descricao = descricao;
         this.valorInformado = valorInformado;
         this.participantes = new ArrayList<Participante>(participantes);
+        this.opcional = opcional;
+        if (opcional) {
+            this.prioridade = prioridade;
+        } else {
+            this.prioridade = 0;
+        }
     }
 
     /** Quanto o participante paga nesta despesa, em centavos (zero se não participa). */
@@ -45,6 +65,22 @@ public abstract class Despesa implements Serializable {
 
     public boolean envolve(Participante participante) {
         return participantes.contains(participante);
+    }
+
+    public boolean isOpcional() {
+        return opcional;
+    }
+
+    public int getPrioridade() {
+        return prioridade;
+    }
+
+    /** Texto para mostrar na tela: "Essencial" ou "Opcional (prioridade 3)". */
+    public String getClassificacao() {
+        if (opcional) {
+            return "Opcional (prioridade " + prioridade + ")";
+        }
+        return "Essencial";
     }
 
     public int getId() {
