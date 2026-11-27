@@ -29,6 +29,8 @@ cabe-no-bolso/
 │   │   ├── DespesaFixa.java          subclasse: divide o valor
 │   │   ├── DespesaPorPessoa.java     subclasse: cobra o valor de cada um
 │   │   ├── Dinheiro.java             conversão texto <-> centavos
+│   │   ├── Simulador.java            objetivo extra: busca de alternativas
+│   │   ├── ResultadoSimulacao.java   resultado da simulação (não altera o original)
 │   │   └── RegraNegocioException.java
 │   ├── controller/                   CONTROLADOR: recebe as ações da tela e chama o modelo
 │   │   └── PlanejamentoController.java
@@ -45,7 +47,9 @@ cabe-no-bolso/
 ├── test/cabenobolso/
 │   └── TestesPlanejamento.java       testes automatizados da seção 4
 ├── dados/
-│   └── passeio_turma.dat             caso de referência salvo (pode ser carregado na aplicação)
+│   ├── passeio_turma.dat             caso de referência salvo (pode ser carregado na aplicação)
+│   ├── passeio_turma_simulador.dat   caso de referência do simulador (seção 7)
+│   └── ida_a_praia.dat               cenário próprio (passeio de praia com 4 participantes)
 └── docs/
     ├── diagrama_classes.png          diagrama de classes UML
     └── diagrama_classes.dot          fonte do diagrama (Graphviz)
@@ -80,6 +84,8 @@ Também é possível abrir a pasta no VS Code (com o "Extension Pack for Java") 
 3. **Resumo:** mostra o valor de cada pessoa em cada despesa, o total individual, o orçamento, a situação (dentro ou quanto excede) e o custo total.
 4. **Salvar / Carregar:** informe o nome do arquivo (padrão `planejamento.dat`). Para ver o caso de referência pronto, clique em *Carregar* e digite `dados/passeio_turma.dat`.
 
+5. **Simulador (objetivo extra):** na tela de despesas, marque cada despesa como *Essencial* ou *Opcional* (com prioridade inteira maior que zero). Na tela *Simulador*, clique em *Simular alternativas*. Para ver o caso da proposta, carregue `dados/passeio_turma_simulador.dat`.
+
 Valores podem ser digitados como `90`, `90,00` ou `90.00`.
 
 ## Como reproduzir os testes
@@ -101,7 +107,7 @@ javac -encoding UTF-8 -d out $(find src test -name "*.java")
 java -cp out cabenobolso.TestesPlanejamento
 ```
 
-Resultado esperado na última linha: `Resultado: 69 verificações OK, 0 falharam.` Os testes também regravam o arquivo de exemplo `dados/passeio_turma.dat`.
+Resultado esperado na última linha: `Resultado: 90 verificações OK, 0 falharam.` Os testes também regravam os arquivos `dados/passeio_turma.dat` e `dados/passeio_turma_simulador.dat`.
 
 | Cenário | Resultado esperado |
 |---|---|
@@ -111,6 +117,9 @@ Resultado esperado na última linha: `Resultado: 69 verificações OK, 0 falhara
 | Alteração de orçamento | Orçamento de Ana em R$ 80,00: custo continua R$ 75,00, agora dentro do limite |
 | Exclusão de despesa | Sem a atividade recreativa: R$ 60,00 por pessoa e R$ 180,00 no total |
 | Salvar e reiniciar | Dados, vínculos e resultados recuperados, sem duplicar registros |
+| Simulador: caso de referência | Transporte e almoço essenciais; atividade (prioridade 3) e sobremesa (prioridade 1) opcionais: retira a sobremesa; Ana e Carla R$ 65,00, Bruno R$ 50,00, total R$ 180,00; original preservado |
+| Simulador: sem solução | Orçamento de Ana em R$ 40,00: essenciais custam R$ 50,00, sem solução, excesso de R$ 10,00 |
+| Simulador: validações | Opcional com prioridade zero recusada; mais de 10 opcionais recusado; classificação recuperada após salvar |
 | Problema no arquivo | Arquivo ausente ou inválido gera mensagem; o planejamento em uso é preservado; é possível iniciar um planejamento vazio |
 
 ## Principais decisões
@@ -120,3 +129,9 @@ Resultado esperado na última linha: `Resultado: 69 verificações OK, 0 falhara
 - **Polimorfismo:** o planejamento soma `despesa.valorDe(p)` e `despesa.getCustoTotal()` usando referências do tipo `Despesa`; cada subclasse faz o próprio cálculo.
 - **Interface de persistência:** o controlador usa apenas `Persistencia`; `PersistenciaArquivo` implementa com `ObjectOutputStream`/`ObjectInputStream`. As classes do modelo são `Serializable` e têm `serialVersionUID`.
 - **Validação antes de alterar:** o modelo verifica tudo antes de mudar o estado; em caso de erro lança `RegraNegocioException` e os dados ficam como estavam.
+
+## Objetivo extra: simulador de alternativas
+
+O `Simulador` mantém todas as despesas essenciais e testa todas as combinações das opcionais (no máximo 10, ou seja, até 1024 combinações). Cada combinação é um número de 0 a 2^n − 1, em que o bit *i* ligado significa que a opcional *i* fica. Para cada combinação, soma os valores de cada participante e confere os orçamentos; entre as que cabem, guarda a de maior soma de prioridades (num empate, fica a primeira encontrada). Como testa todas, a resposta tem sempre a prioridade máxima. Se só as essenciais já passam do orçamento de alguém, informa o excesso e que não há solução. O resultado fica em um objeto `ResultadoSimulacao`, e o planejamento original não é alterado.
+
+Arquivos salvos antes do simulador continuam abrindo: as despesas antigas são lidas como essenciais.
